@@ -1,0 +1,29 @@
+:root{--bg:#0f1420;--fg:#e8ecf4;--mut:#9aa6bd;--card:#18202f;--line:#2a3550;--acc:#6c8cff;--ok:#3ecf8e;--bad:#ff6b6b;--warn:#f5b84b}
+@media (prefers-color-scheme:light){:root{--bg:#f6f7fb;--fg:#141a29;--mut:#58637a;--card:#fff;--line:#d9deea;--acc:#3b5bdb;--ok:#12805c;--bad:#c92a2a;--warn:#a86400}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{margin:8px 0 0;font-size:28px}.sub{color:var(--mut);margin-top:4px}
+a{color:var(--acc)}
+.fine{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:12px 0}
+.card h2{margin:0 0 4px;font-size:20px}.metric{color:var(--mut);margin:0 0 12px}
+.banner{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:700;border:1px solid var(--line)}
+.banner.win{color:var(--ok);border-color:var(--ok)}.banner.lose{color:var(--bad);border-color:var(--bad)}
+.banner.inconclusive,.banner.collecting{color:var(--warn);border-color:var(--warn)}
+.rows{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px}
+.rows dt{color:var(--mut)}.rows dd{margin:0;font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:12px}.actions button{flex:1}
+button{font:inherit;padding:14px 18px;border-radius:10px;border:1px solid var(--line);cursor:pointer;color:var(--fg);background:var(--card);min-height:48px}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.progress{color:var(--mut);font-size:14px}
+.reveal{border-left:4px solid var(--line);padding:8px 14px;margin:14px 0;background:var(--card);border-radius:6px}
+.reveal.ok{border-color:var(--ok)}.reveal.bad{border-color:var(--bad)}
+.reveal b.ok{color:var(--ok)}.reveal b.bad{color:var(--bad)}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:14px}
+.pill{padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:12px}
+[hidden]{display:none!important}
+.card{overflow-x:auto}
+@media (max-width:480px){th,td{padding:6px 4px;font-size:13px}}

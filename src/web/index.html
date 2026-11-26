@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Would You Ship It?</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Would You Ship It?</h1>
+    <p class="sub">Five experiment result cards. Ship the change, or hold it. About 30 seconds each.</p>
+  </header>
+
+  <section id="intro">
+    <p>Each card shows the result of a <strong>simulated</strong> A/B test. Some changes really work, some really hurt, and some are noise. You decide: <strong>ship</strong> or <strong>hold</strong>. After every call we tell you what was true.</p>
+    <p class="fine">The cards are made up. You are real: we record your calls (an anonymous random id, your choice, and how long you took) in a live Flagsmith experiment that tests how results should be displayed. No name, email or account. <a href="/results">See the live results</a>.</p>
+    <button id="start" class="primary">Start</button>
+  </section>
+
+  <section id="game" hidden>
+    <div class="progress" id="progress"></div>
+    <article class="card" id="card"></article>
+    <div class="actions" id="actions">
+      <button id="ship" class="primary">Ship it</button>
+      <button id="hold" class="secondary">Hold</button>
+    </div>
+    <div id="reveal" class="reveal" hidden></div>
+    <button id="next" class="primary" hidden>Next card</button>
+  </section>
+
+  <section id="end" hidden>
+    <h2 id="score"></h2>
+    <p id="endtext"></p>
+    <p><button id="share" class="secondary" hidden>Copy the link and challenge a colleague</button></p>
+    <p><a href="/results">See what all players did, by display</a></p>
+  </section>
+
+  <p id="mode" class="fine"></p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
