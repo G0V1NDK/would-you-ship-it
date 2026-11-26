@@ -1,0 +1,162 @@
+{
+ "env": "poscontrol",
+ "refresh": "not requested",
+ "as_of": "2026-11-26T04:44:42.460105Z",
+ "flagsmith_srm_p_value": null,
+ "our_srm_p_value": 0.6238002127898206,
+ "srm_flag": false,
+ "excluded_identities": 0,
+ "metrics": [
+  {
+   "metric": "first_call_correct",
+   "arms": {
+    "banner_only": {
+     "n": 396,
+     "sum": 253.0,
+     "mean": 0.6388888888888888
+    },
+    "with_interval": {
+     "n": 411,
+     "sum": 277.0,
+     "mean": 0.6739659367396593
+    },
+    "with_interval_and_floors": {
+     "n": 393,
+     "sum": 289.0,
+     "mean": 0.7353689567430025
+    }
+   },
+   "inference": {
+    "with_interval": {
+     "lift": 0.05490320533164076,
+     "ci_low": -0.05074183142110906,
+     "ci_high": 0.16054824208439059,
+     "chance_to_win": 0.8457996605591396,
+     "reading": "inconclusive (interval crosses zero)"
+    },
+    "with_interval_and_floors": {
+     "lift": 0.15101228011948228,
+     "ci_low": 0.04167596985248835,
+     "ci_high": 0.26034859038647623,
+     "chance_to_win": 0.9966057770123956,
+     "reading": "clear improvement (interval clear of zero)"
+    }
+   },
+   "collecting": false
+  },
+  {
+   "metric": "shipped_false_winner",
+   "arms": {
+    "banner_only": {
+     "n": 396,
+     "sum": 374.0,
+     "mean": 0.9444444444444444
+    },
+    "with_interval": {
+     "n": 411,
+     "sum": 356.0,
+     "mean": 0.8661800486618005
+    },
+    "with_interval_and_floors": {
+     "n": 393,
+     "sum": 302.0,
+     "mean": 0.7684478371501272
+    }
+   },
+   "inference": {
+    "with_interval": {
+     "lift": -0.08286818376985823,
+     "ci_low": -0.12408397724108045,
+     "ci_high": -0.04165239029863601,
+     "chance_to_win": 0.9999593761768342,
+     "reading": "clear improvement (interval clear of zero)"
+    },
+    "with_interval_and_floors": {
+     "lift": -0.1863493488998653,
+     "ci_low": -0.23465678860247582,
+     "ci_high": -0.13804190919725476,
+     "chance_to_win": 0.99999999999998,
+     "reading": "clear improvement (interval clear of zero)"
+    }
+   },
+   "collecting": false
+  },
+  {
+   "metric": "correct_calls",
+   "arms": {
+    "banner_only": {
+     "n": 396,
+     "sum": 1278.0,
+     "mean": 3.227272727272727
+    },
+    "with_interval": {
+     "n": 411,
+     "sum": 1434.0,
+     "mean": 3.489051094890511
+    },
+    "with_interval_and_floors": {
+     "n": 393,
+     "sum": 1459.0,
+     "mean": 3.712468193384224
+    }
+   },
+   "inference": {
+    "with_interval": {
+     "lift": 0.08111442376889078,
+     "ci_low": 0.0421020208827756,
+     "ci_high": 0.12012682665500596,
+     "chance_to_win": 0.9999770075392834,
+     "reading": "clear improvement (interval clear of zero)"
+    },
+    "with_interval_and_floors": {
+     "lift": 0.1503422571049709,
+     "ci_low": 0.10881543115948088,
+     "ci_high": 0.1918690830504609,
+     "chance_to_win": 0.999999999999357,
+     "reading": "clear improvement (interval clear of zero)"
+    }
+   },
+   "collecting": false
+  },
+  {
+   "metric": "seconds_to_decide",
+   "arms": {
+    "banner_only": {
+     "n": 396,
+     "sum": 5594.615999999997,
+     "mean": 14.127818181818174
+    },
+    "with_interval": {
+     "n": 411,
+     "sum": 5958.136000000005,
+     "mean": 14.496681265206824
+    },
+    "with_interval_and_floors": {
+     "n": 393,
+     "sum": 5615.608000000005,
+     "mean": 14.289078880407137
+    }
+   },
+   "inference": {
+    "with_interval": {
+     "lift": 0.0261089913984991,
+     "ci_low": -0.001256650455578552,
+     "ci_high": 0.05347463325257675,
+     "chance_to_win": 0.030744617418020592,
+     "reading": "inconclusive (interval crosses zero)"
+    },
+    "with_interval_and_floors": {
+     "lift": 0.011414409253687726,
+     "ci_low": -0.01598481786481014,
+     "ci_high": 0.038813636372185586,
+     "chance_to_win": 0.20710333402878756,
+     "reading": "inconclusive (interval crosses zero)"
+    }
+   },
+   "collecting": false
+  }
+ ],
+ "local": null,
+ "note": "Plain reading rule: if the 95% interval crosses zero the result is inconclusive, whatever the banner says. chance_to_win is already direction-aware for 'down' metrics.",
+ "run": "Planted-effect (positive control) run: 1200 simulated visitors x 5 rounds, environment 'Positive control'. Simulated visitors follow a Winning banner with interval crossing zero 75% (banner_only) / 40% (with_interval) / 15% (with_interval_and_floors). The effect is PLANTED by us."
+}
