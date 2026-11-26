@@ -1,0 +1,11 @@
+.state*.json
+.env
+.venv
+node_modules
+__pycache__
+*.pyc
+*.db
+.pytest_cache
+.git
+docs
+src/data/refresh.json
