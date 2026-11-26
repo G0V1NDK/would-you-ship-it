@@ -1,0 +1,162 @@
+{
+ "env": "development",
+ "refresh": "not requested",
+ "as_of": "2026-11-26T04:25:37.628700Z",
+ "flagsmith_srm_p_value": null,
+ "our_srm_p_value": 0.19298790738648275,
+ "srm_flag": false,
+ "excluded_identities": 0,
+ "metrics": [
+  {
+   "metric": "first_call_correct",
+   "arms": {
+    "banner_only": {
+     "n": 99,
+     "sum": 68.0,
+     "mean": 0.6868686868686869
+    },
+    "with_interval": {
+     "n": 88,
+     "sum": 60.0,
+     "mean": 0.6818181818181818
+    },
+    "with_interval_and_floors": {
+     "n": 113,
+     "sum": 65.0,
+     "mean": 0.5752212389380531
+    }
+   },
+   "inference": {
+    "with_interval": {
+     "lift": -0.007352941176470636,
+     "ci_low": -0.2020622690975691,
+     "ci_high": 0.18735638674462782,
+     "chance_to_win": 0.4704990430483567,
+     "reading": "inconclusive (interval crosses zero)"
+    },
+    "with_interval_and_floors": {
+     "lift": -0.16254554919312855,
+     "ci_low": -0.33660362508074715,
+     "ci_high": 0.011512526694490044,
+     "chance_to_win": 0.03360043097433002,
+     "reading": "inconclusive (interval crosses zero)"
+    }
+   },
+   "collecting": false
+  },
+  {
+   "metric": "shipped_false_winner",
+   "arms": {
+    "banner_only": {
+     "n": 99,
+     "sum": 93.0,
+     "mean": 0.9393939393939394
+    },
+    "with_interval": {
+     "n": 88,
+     "sum": 85.0,
+     "mean": 0.9659090909090909
+    },
+    "with_interval_and_floors": {
+     "n": 113,
+     "sum": 105.0,
+     "mean": 0.9292035398230089
+    }
+   },
+   "inference": {
+    "with_interval": {
+     "lift": 0.028225806451612878,
+     "ci_low": -0.03751104614994073,
+     "ci_high": 0.09396265905316649,
+     "chance_to_win": 0.20001689476342355,
+     "reading": "inconclusive (interval crosses zero)"
+    },
+    "with_interval_and_floors": {
+     "lift": -0.010847844704539021,
+     "ci_low": -0.08177892852260106,
+     "ci_high": 0.06008323911352302,
+     "chance_to_win": 0.6178149561768955,
+     "reading": "inconclusive (interval crosses zero)"
+    }
+   },
+   "collecting": false
+  },
+  {
+   "metric": "correct_calls",
+   "arms": {
+    "banner_only": {
+     "n": 99,
+     "sum": 320.0,
+     "mean": 3.2323232323232323
+    },
+    "with_interval": {
+     "n": 88,
+     "sum": 286.0,
+     "mean": 3.25
+    },
+    "with_interval_and_floors": {
+     "n": 113,
+     "sum": 359.0,
+     "mean": 3.1769911504424777
+    }
+   },
+   "inference": {
+    "with_interval": {
+     "lift": 0.005468750000000018,
+     "ci_low": -0.07367575225269739,
+     "ci_high": 0.08461325225269743,
+     "chance_to_win": 0.5538641124031811,
+     "reading": "inconclusive (interval crosses zero)"
+    },
+    "with_interval_and_floors": {
+     "lift": -0.01711836283185844,
+     "ci_low": -0.09502595360695822,
+     "ci_high": 0.060789227943241333,
+     "chance_to_win": 0.33335924314859455,
+     "reading": "inconclusive (interval crosses zero)"
+    }
+   },
+   "collecting": false
+  },
+  {
+   "metric": "seconds_to_decide",
+   "arms": {
+    "banner_only": {
+     "n": 99,
+     "sum": 1469.44,
+     "mean": 14.842828282828284
+    },
+    "with_interval": {
+     "n": 88,
+     "sum": 1245.278,
+     "mean": 14.150886363636364
+    },
+    "with_interval_and_floors": {
+     "n": 113,
+     "sum": 1602.572,
+     "mean": 14.182053097345133
+    }
+   },
+   "inference": {
+    "with_interval": {
+     "lift": -0.046617929279181285,
+     "ci_low": -0.0936445505523179,
+     "ci_high": 0.00040869199395533046,
+     "chance_to_win": 0.973987729148679,
+     "reading": "inconclusive (interval crosses zero)"
+    },
+    "with_interval_and_floors": {
+     "lift": -0.04451814525454051,
+     "ci_low": -0.09422355672504426,
+     "ci_high": 0.00518726621596325,
+     "chance_to_win": 0.9604064044478859,
+     "reading": "inconclusive (interval crosses zero)"
+    }
+   },
+   "collecting": false
+  }
+ ],
+ "local": null,
+ "note": "Plain reading rule: if the 95% interval crosses zero the result is inconclusive, whatever the banner says. chance_to_win is already direction-aware for 'down' metrics.",
+ "run": "A/A smoke run, 300 simulated visitors x 5 rounds, Development environment, every arm shown banner_only, identical simulated behaviour"
+}
