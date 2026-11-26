@@ -1,0 +1,73 @@
+# Flagsmith for this project. Ports are reserved so the three projects can run side by side.
+# Secrets are NOT in this file: they come from .env (git-ignored). First time: ./start.sh creates it with random values,
+# or copy .env.example to .env yourself. The Flagsmith image is pinned to 2.295.2, the version this project was tested with (no variable, no :latest).
+# Port busy? FS_PORT=8201 docker compose up -d (and FS_PORT=8201 ./start.sh). Listens on 127.0.0.1 only (FS_BIND=0.0.0.0 to change).
+# Project name: t1-wysi unless COMPOSE_PROJECT_NAME is set (or docker compose -p <name>), so a second copy can run beside it.
+# Start: docker compose up -d      Stop: docker compose down      Wipe data: docker compose down -v
+name: ${COMPOSE_PROJECT_NAME:-t1-wysi}
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?run ./start.sh or copy .env.example to .env}@postgres:5432/flagsmith
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  ENVIRONMENT: production
+  # only the names this stack is reached by: the browser, the game container, the other services
+  DJANGO_ALLOWED_HOSTS: 'localhost,127.0.0.1,host.docker.internal,flagsmith'
+  FLAGSMITH_DOMAIN: localhost:${FS_PORT:-8101}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?run ./start.sh or copy .env.example to .env}
+  WAREHOUSE_CREDENTIALS_SECRET: ${WAREHOUSE_CREDENTIALS_SECRET:?run ./start.sh or copy .env.example to .env}
+  TASK_RUN_METHOD: TASK_PROCESSOR
+  PROMETHEUS_ENABLED: 'true'
+  # Stores SDK events in the Postgres above, so no external warehouse is needed.
+  EXPERIMENTATION_ENABLED: 'true'
+
+volumes:
+  pgdata:
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./start.sh or copy .env.example to .env}
+      POSTGRES_DB: flagsmith
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 20s
+
+  migrate-db:
+    image: docker.flagsmith.com/flagsmith/flagsmith:2.295.2
+    command: [migrate]
+    environment:
+      <<: *flagsmith-env
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  flagsmith:
+    image: docker.flagsmith.com/flagsmith/flagsmith:2.295.2
+    restart: unless-stopped
+    command: [serve]
+    environment:
+      <<: *flagsmith-env
+    ports:
+      - '${FS_BIND:-127.0.0.1}:${FS_PORT:-8101}:8000'
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  flagsmith-task-processor:
+    image: docker.flagsmith.com/flagsmith/flagsmith:2.295.2
+    restart: unless-stopped
+    command: [run-task-processor]
+    environment:
+      <<: *flagsmith-env
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
