@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Would You Ship It?</title>
+<meta name="description" content="A small game that shows product managers and engineers A/B test result cards and asks ship or hold, run as a Flagsmith experiment on how the result is displayed. Runs locally. Simulated data only, 0 real players.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Would You Ship It?">
+<meta property="og:description" content="Ship or hold? A game and a Flagsmith experiment on how A/B test results should be displayed. Simulated data, 0 real players so far.">
+<meta property="og:image" content="assets/card-interval.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312161f'/%3E%3Cpath d='M6 16h20' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M10 11v10M23 11v10' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='19' cy='16' r='3.2' fill='%23ff8a3d'/%3E%3C/svg%3E">
+<style>
+/* Layout concept: a decision memo. Wide measured column, a real result card beside the headline,
+   and one recurring glyph: an interval bar that either clears the zero line or does not. */
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --sunken:#e8ecf2; --fg:#10151f; --mut:#4a566b; --line:#d3dae6;
+  --accent:#2a3fd6; --accent-fg:#ffffff; --ship:#0b7a55; --hold:#b4560a; --bad:#bf2f2f; --code-bg:#0f1522; --code-fg:#e6ebf5;
+  --shadow:0 1px 0 rgba(16,21,31,.04),0 12px 32px -12px rgba(16,21,31,.18);
+  --display:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c111c; --surface:#141b2a; --sunken:#0a0e17; --fg:#e9edf6; --mut:#a3afc4; --line:#27324a;
+  --accent:#8ea0ff; --accent-fg:#0c111c; --ship:#3fd49b; --hold:#f3a65a; --bad:#ff7d7d; --code-bg:#070a12; --code-fg:#e6ebf5;
+  --shadow:0 1px 0 rgba(255,255,255,.03),0 14px 36px -14px rgba(0,0,0,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c111c; --surface:#141b2a; --sunken:#0a0e17; --fg:#e9edf6; --mut:#a3afc4; --line:#27324a;
+  --accent:#8ea0ff; --accent-fg:#0c111c; --ship:#3fd49b; --hold:#f3a65a; --bad:#ff7d7d; --code-bg:#070a12; --code-fg:#e6ebf5;
+  --shadow:0 1px 0 rgba(255,255,255,.03),0 14px 36px -14px rgba(0,0,0,.7); color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.015em;line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.3rem,5.6vw,4rem)}
+h2{font-size:clamp(1.7rem,3.4vw,2.5rem)}
+h3{font-size:1.25rem;font-family:var(--body);letter-spacing:-.005em}
+p{margin:0 0 1em}
+code,kbd,pre{font-family:var(--mono)}
+code{font-size:.88em;background:var(--sunken);padding:.1em .38em;border-radius:5px;overflow-wrap:anywhere}
+.eyebrow{font:600 .78rem/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:0 0 14px}
+.lede{font-size:1.22rem;color:var(--mut);max-width:34em}
+.skip{position:absolute;left:-999px;top:8px;background:var(--accent);color:var(--accent-fg);padding:10px 14px;border-radius:8px;z-index:50}
+.skip:focus{left:8px}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:0 max(16px,env(safe-area-inset-left,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:58px}
+.brand{display:flex;align-items:center;gap:10px;font:700 1.02rem var(--display);color:var(--fg);text-decoration:none;margin-right:auto;white-space:nowrap}
+.nav{display:flex;gap:4px}
+.nav a{color:var(--mut);text-decoration:none;font-size:.92rem;padding:8px 10px;border-radius:8px}
+.nav a:hover{color:var(--fg);background:var(--sunken)}
+.tbtn{font:inherit;font-size:.85rem;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:36px}
+.tbtn:hover{border-color:var(--mut)}
+@media (max-width:900px){.nav{display:none}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 1rem var(--body);padding:13px 20px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);text-decoration:none;cursor:pointer;min-height:48px}
+.btn:hover{border-color:var(--mut)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+[data-href]:not([href]){display:none!important}
+
+/* hero */
+.hero{padding-block:clamp(40px,7vw,88px) clamp(40px,6vw,72px)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(28px,5vw,64px);align-items:start}
+@media (max-width:900px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero .lede{margin:22px 0 14px}
+.for{font-size:.98rem;color:var(--mut);margin:0 0 28px;max-width:36em}
+.for strong{color:var(--fg)}
+.status{margin-top:28px;display:flex;gap:10px;align-items:flex-start;font-size:.92rem;color:var(--mut);border-top:1px solid var(--line);padding-top:18px;max-width:36em}
+.pill{flex:none;font:700 .72rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 8px;border-radius:6px;border:1px solid currentColor}
+.pill.sim{color:var(--hold)}
+.cmd{display:flex;align-items:center;gap:10px;background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:8px 8px 8px 16px;font:.95rem var(--mono);max-width:34em;margin-top:14px}
+.cmd code{background:none;color:inherit;padding:0;flex:1;min-width:0;font-size:inherit;overflow-wrap:anywhere}
+.cmd button{font:600 .8rem var(--body);background:#26314a;color:#fff;border:0;border-radius:7px;padding:9px 12px;cursor:pointer;min-height:36px}
+.cmd button:hover{background:#34416205;filter:brightness(1.25)}
+
+/* the live card */
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:clamp(16px,3vw,24px)}
+.stage-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.stage-h .eyebrow{margin:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--sunken);padding:4px;border-radius:12px;margin-bottom:16px}
+.seg button{font:600 .82rem/1.2 var(--body);border:0;background:none;color:var(--mut);padding:10px 6px;border-radius:9px;cursor:pointer;min-height:44px}
+.seg button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.rc h3{font-family:var(--display);font-size:1.45rem;margin-bottom:2px}
+.rc .metric{color:var(--mut);font-size:.95rem;margin:0 0 14px}
+.banner{display:inline-flex;font-weight:700;font-size:.95rem;border:1.5px solid var(--ship);color:var(--ship);border-radius:999px;padding:6px 14px}
+.banner b{font-weight:700}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:16px 0 0;font-size:.97rem}
+.kv dt{color:var(--mut)}
+.kv dd{margin:0;font-variant-numeric:tabular-nums;font-weight:500}
+.kv[hidden]{display:none}
+.ib{margin:18px 0 4px}
+.ib svg{display:block;width:100%;height:auto}
+.ib .lab{font:11.5px var(--mono);fill:var(--mut)}
+.ib-cap{font-size:.82rem;color:var(--mut);margin:2px 0 0}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.acts button{font:700 1.02rem var(--body);min-height:52px;border-radius:12px;cursor:pointer;border:1.5px solid var(--line);background:var(--surface);color:var(--fg)}
+.acts .ship{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.acts button:hover{filter:brightness(1.07)}
+.acts button[disabled]{opacity:.5;cursor:default;filter:none}
+.reveal{margin-top:16px;border:1.5px solid var(--hold);border-radius:12px;padding:14px 16px;font-size:.95rem;background:color-mix(in srgb,var(--hold) 9%,var(--surface))}
+.reveal strong{display:block;margin-bottom:4px;color:var(--hold)}
+.reveal p{margin:0 0 .6em}
+.reveal .mini{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;font-variant-numeric:tabular-nums;margin-top:8px;font-size:.9rem}
+.reveal .mini span:nth-child(odd){color:var(--mut)}
+.reveal[hidden]{display:none}
+.fine{font-size:.83rem;color:var(--mut)}
+
+/* sections */
+section{padding-block:clamp(48px,7vw,96px)}
+.band{background:var(--surface);border-block:1px solid var(--line);margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.shead{max-width:46em;margin-bottom:clamp(28px,4vw,48px)}
+.shead p{color:var(--mut);font-size:1.1rem;margin-top:14px}
+
+/* problem */
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px)}
+@media (max-width:860px){.story{grid-template-columns:minmax(0,1fr)}}
+.persona{font-size:1.12rem}
+.persona .tag{display:inline-block;font:600 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:4px 7px;margin-bottom:14px}
+.timeline{display:grid;gap:0;border-left:2px solid var(--line);margin:0;padding:0 0 0 22px;list-style:none}
+.timeline li{position:relative;padding:0 0 26px}
+.timeline li:last-child{padding-bottom:0}
+.timeline li::before{content:"";position:absolute;left:-30px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--mut)}
+.timeline li.warn::before{border-color:var(--hold)}
+.timeline li.ok::before{border-color:var(--ship)}
+.timeline .t{font:600 .78rem var(--mono);letter-spacing:.05em;color:var(--mut);text-transform:uppercase}
+.timeline .big{font:700 1.5rem/1.25 var(--display);margin:4px 0 4px;font-variant-numeric:tabular-nums}
+.timeline p{margin:0;color:var(--mut);font-size:.97rem}
+
+/* product */
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:860px){.shots{grid-template-columns:minmax(0,1fr)}}
+.shots figure,.res-shot{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.shots img,.res-shot img{display:block;width:100%;height:auto;background:#0f1420}
+.shots img{aspect-ratio:3/2;object-fit:cover;object-position:top}
+.shots figcaption,.res-shot figcaption{padding:14px 16px 16px;font-size:.92rem;color:var(--mut)}
+.shots figcaption b,.res-shot figcaption b{display:block;color:var(--fg);font-size:1rem;margin-bottom:2px}
+.arms{width:100%;border-collapse:collapse;margin-top:44px;font-size:.96rem}
+.arms th,.arms td{text-align:left;padding:14px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.arms thead th{font:600 .75rem var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.arms td:first-child{white-space:nowrap}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tscroll table{min-width:620px}
+.res-shot{margin-top:32px;max-width:760px}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ticks li{padding-left:22px;position:relative}
+.ticks li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:2px;background:var(--mut)}
+
+/* diagram */
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;overflow-x:auto}
+.diagram svg{display:block;min-width:760px;width:100%;height:auto}
+.dg-box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.dg-fs{fill:color-mix(in srgb,var(--accent) 10%,var(--surface));stroke:var(--accent);stroke-width:2}
+.dg-t{font:600 15px var(--body);fill:var(--fg)}
+.dg-s{font:12.5px var(--mono);fill:var(--mut)}
+.dg-a{stroke:var(--mut);stroke-width:1.6;fill:none}
+.dg-ah{fill:var(--mut)}
+.dg-lab{font:11.5px var(--mono);fill:var(--mut)}
+.dg-hot{fill:var(--hold);font:700 11.5px var(--mono)}
+.diagram-note{margin-top:14px;color:var(--mut);font-size:.95rem;max-width:52em}
+
+/* features */
+.ftable{width:100%;border-collapse:collapse;font-size:.96rem}
+.ftable th,.ftable td{text-align:left;padding:15px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+.ftable thead th{font:600 .75rem var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.ftable td:first-child{min-width:230px}
+.ftable td:last-child{color:var(--mut);font-family:var(--mono);font-size:.82rem;min-width:170px}
+.ftable td:first-child strong{display:block;margin-bottom:2px}
+.ftable .tscroll table{min-width:700px}
+.fnotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:40px}
+@media (max-width:860px){.fnotes{grid-template-columns:minmax(0,1fr)}}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.band .note{background:var(--bg)}
+.note h3{margin-bottom:8px}
+.note p{color:var(--mut);margin:0;font-size:.96rem}
+
+/* results */
+.zero{display:flex;flex-wrap:wrap;gap:clamp(20px,4vw,48px);align-items:center;margin-bottom:40px}
+.zero .num{font:700 clamp(3.2rem,9vw,6rem)/.9 var(--display);color:var(--bad)}
+.zero p{max-width:30em;margin:0;color:var(--mut)}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,28px)}
+.chart h3{font-family:var(--body);margin-bottom:4px}
+.chart .sub{color:var(--mut);font-size:.92rem;margin:0 0 20px}
+.bars{display:grid;gap:14px}
+.bar{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:6px 16px;align-items:center}
+@media (max-width:560px){.bar{grid-template-columns:minmax(0,1fr)}}
+.bar .l{font-size:.93rem}
+.bar .track{position:relative;height:30px;background:var(--sunken);border-radius:6px}
+.bar .fill{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;min-width:54px}
+.bar .fill b{font:700 .85rem var(--mono);color:var(--accent-fg);font-variant-numeric:tabular-nums}
+.bar.w .fill{background:var(--bad)}
+.bar.l2 .fill{background:var(--hold)}
+.bar.f .fill{background:var(--mut)}
+:root:not([data-theme="light"]) .bar.w .fill b,.bar.w .fill b{color:#fff}
+.bar.w .fill b{color:var(--bg)}
+.bar.l2 .fill b,.bar.f .fill b{color:var(--bg)}
+.axis{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:16px;margin-top:8px;font:.75rem var(--mono);color:var(--mut)}
+.axis div{display:flex;justify-content:space-between}
+@media (max-width:560px){.axis{grid-template-columns:minmax(0,1fr)}.axis span.sp{display:none}}
+.chart .src{font-size:.85rem;color:var(--mut);margin:20px 0 0}
+.rtable{width:100%;border-collapse:collapse;margin-top:36px;font-size:.95rem}
+.rtable th,.rtable td{text-align:left;padding:14px;border-bottom:1px solid var(--line);vertical-align:top}
+.rtable thead th{font:600 .75rem var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.rtable .tscroll table{min-width:700px}
+.rtable td:first-child{font-weight:600;min-width:140px}
+.rtable td:last-child{font-family:var(--mono);font-size:.8rem;color:var(--mut);min-width:140px}
+.sim{display:inline-block;font:700 .68rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--hold);border:1px solid currentColor;border-radius:5px;padding:3px 5px;margin-left:6px;vertical-align:2px}
+.callout{margin-top:32px;border:1.5px solid var(--bad);border-radius:14px;padding:18px 22px;background:color-mix(in srgb,var(--bad) 7%,var(--surface))}
+.callout strong{color:var(--bad)}
+.callout p{margin:0}
+
+/* limits */
+.limits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin:0;padding:0;list-style:none}
+@media (max-width:860px){.limits{grid-template-columns:minmax(0,1fr)}}
+.limits li{padding:18px 0;border-top:1px solid var(--line)}
+.limits b{display:block;margin-bottom:3px}
+.limits span{color:var(--mut);font-size:.96rem}
+
+/* run */
+.run{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:860px){.run{grid-template-columns:minmax(0,1fr)}}
+pre.code{background:var(--code-bg);color:var(--code-fg);border-radius:12px;padding:18px 20px;margin:0;overflow-x:auto;font-size:.86rem;line-height:1.65}
+pre.code .c{color:#8ea0c4}
+.runc h3{margin-bottom:10px}
+.runc p{color:var(--mut);font-size:.95rem;margin:12px 0 0}
+
+footer{border-top:1px solid var(--line);padding-block:44px 64px;color:var(--mut);font-size:.93rem}
+footer .wrap{display:grid;gap:12px}
+footer .links{display:flex;flex-wrap:wrap;gap:8px 22px}
+.todo-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+
+@media (prefers-reduced-motion:no-preference){
+  .btn,.tbtn,.seg button,.acts button{transition:background .15s,border-color .15s,filter .15s}
+  .bar .fill{animation:grow .9s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes grow{from{width:0!important}}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Would You Ship It, top of page">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor" style="color:var(--fg)"/><path d="M6 16h20M10 11v10M23 11v10" stroke="var(--bg)" stroke-width="2.5" stroke-linecap="round"/><circle cx="19" cy="16" r="3.2" fill="#ff8a3d"/></svg>
+      Would You Ship It?
+    </a>
+    <nav class="nav" aria-label="Page sections">
+      <a href="#problem">The problem</a><a href="#product">The game</a><a href="#how">How it works</a><a href="#results">Results</a><a href="#limits">Limits</a><a href="#run">Run it</a>
+    </nav>
+    <button class="tbtn" id="theme" type="button" aria-label="Switch colour theme">Theme</button>
+  </div>
+</header>
+
+<main id="main">
+<div id="top"></div>
+<!-- HERO -->
+<div class="wrap hero">
+  <div class="hero-grid">
+    <div>
+      <p class="eyebrow">Flagsmith experiment, Track 01</p>
+      <h1>A dashboard says <em>Winning</em>. Would you ship it?</h1>
+      <p class="lede">A five-card game that shows you A/B test results and asks one question: ship or hold. Flagsmith decides which of three displays you see, and we measure which display leads to fewer wrong ship calls.</p>
+      <p class="for"><strong>For product managers and engineers</strong> who act on a "Winning" banner, and for teams deciding how their own experiment results should be shown.</p>
+      <div class="row">
+        <a class="btn primary" href="#run">Try it in about 2 minutes</a>
+        <a class="btn" href="#how">See how it works</a>
+        <a class="btn" data-href="" id="btn-demo-video">Watch the demo video</a>
+        <a class="btn" data-href="" id="btn-live-demo">Open the live demo</a>
+      </div>
+      <!-- TODO(manager): demo video URL. Put it in the data-href attribute of #btn-demo-video; the button stays hidden while it is empty. -->
+      <!-- TODO(manager): live demo URL. Put it in the data-href attribute of #btn-live-demo; the button stays hidden while it is empty. -->
+      <div class="cmd"><code id="cmd-text">./start.sh</code><button type="button" id="copy" data-copy="#cmd-text">Copy</button></div>
+      <p class="fine" style="margin-top:10px;max-width:36em">Needs Docker, Python 3.9+ and curl. In our fresh-copy runs (27 to 29 Nov, images already pulled) it was up in 45 seconds to 1.5 minutes. Allow a few minutes on a first run, plus the image download.</p>
+      <div class="status"><span class="pill sim">Simulated</span><span>Runs locally only. <strong>0 real players.</strong> Every stored result comes from scripted visitors and is labelled so. The question the game asks has not been answered yet.</span></div>
+    </div>
+
+    <!-- Real card c062 from src/data/cards.json -->
+    <div class="stage" aria-labelledby="stage-h">
+      <div class="stage-h">
+        <p class="eyebrow" id="stage-h">Card c062, from the game</p>
+        <span class="pill sim">Simulated test</span>
+      </div>
+      <div class="seg" role="tablist" aria-label="Which display this player is assigned">
+        <button role="tab" id="t-banner" aria-selected="true" aria-controls="rc" data-arm="banner_only">Banner only</button>
+        <button role="tab" id="t-int" aria-selected="false" aria-controls="rc" data-arm="with_interval">+ Interval</button>
+        <button role="tab" id="t-floor" aria-selected="false" aria-controls="rc" data-arm="with_interval_and_floors">+ Interval, counts, floors</button>
+      </div>
+      <div class="rc" id="rc" role="tabpanel" aria-live="polite">
+        <h3>Sample data on first screen</h3>
+        <p class="metric">Metric: first query run</p>
+        <span class="banner"><b>Winning</b></span>
+        <dl class="kv" id="kv-chance"><dt>Chance to win</dt><dd>95.3%</dd></dl>
+        <dl class="kv" id="kv-int" hidden><dt>Lift</dt><dd>+106.7%</dd><dt>95% interval</dt><dd>-18.3% to +231.6%</dd></dl>
+        <div class="ib" id="ib" hidden>
+          <svg viewBox="0 0 400 64" role="img" aria-label="The 95 percent interval runs from minus 18.3 percent to plus 231.6 percent and crosses the zero line">
+            <line x1="0" y1="32" x2="400" y2="32" stroke="var(--line)" stroke-width="2"/>
+            <line x1="60" y1="8" x2="60" y2="48" stroke="var(--fg)" stroke-width="2" stroke-dasharray="4 3"/>
+            <text class="lab" x="60" y="62" text-anchor="middle">0</text>
+            <rect x="34" y="24" width="352" height="16" rx="8" fill="color-mix(in srgb,var(--hold) 28%,transparent)" stroke="var(--hold)" stroke-width="1.5"/>
+            <circle cx="210" cy="32" r="6" fill="var(--hold)"/>
+            <text class="lab" x="0" y="62">-18.3%</text>
+            <text class="lab" x="386" y="14" text-anchor="end">+231.6%</text>
+          </svg>
+          <p class="ib-cap">The interval reaches below zero, so the lift could be nothing.</p>
+        </div>
+        <dl class="kv" id="kv-floor" hidden><dt>Control</dt><dd>15 of 500 converted</dd><dt>Treatment</dt><dd>31 of 500 converted</dd><dt>Floors</dt><dd>met (need 50 identities and 5 conversions per arm)</dd></dl>
+      </div>
+      <div class="acts" id="acts"><button type="button" class="ship" id="b-ship">Ship it</button><button type="button" id="b-hold">Hold</button></div>
+      <div class="reveal" id="reveal" hidden role="status">
+        <strong id="rv-h"></strong>
+        <p>There was no real difference (A/A). This early look (500 per arm) showed Winning by chance; at the end of the run (2000 per arm) the verdict was inconclusive. Peeking fooled the banner.</p>
+        <div class="mini"><span>At 500 per arm</span><span>Winning, 95.3%, +106.7%, -18.3% to +231.6%</span><span>At 2000 per arm</span><span>Inconclusive, 88.4%, +20.0%, -12.7% to +52.7%</span></div>
+        <p style="margin-top:10px"><button type="button" class="tbtn" id="b-again">Reset card</button></p>
+      </div>
+      <p class="fine" style="margin:14px 0 0">Real numbers from <code>src/data/cards.json</code>. The real game serves 64 such cards, five per player.</p>
+    </div>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<div class="band"><div class="wrap">
+<section id="problem" style="padding-block:clamp(48px,7vw,96px)">
+  <div class="story">
+    <div>
+      <p class="eyebrow">The problem</p>
+      <h2>One word is easy to act on, and hard to doubt.</h2>
+      <div class="persona" style="margin-top:24px">
+        <span class="tag">Example persona, not a real user</span>
+        <p>A growth product manager has a new first-screen change in test. Mid-week, the experiment dashboard turns green and says <strong>Winning</strong>. The roadmap meeting is in an hour. Ship it, or hold?</p>
+        <p style="color:var(--mut)">Nothing on the banner says how many people have been counted, how wide the uncertainty is, or whether the test has run long enough to trust the early look.</p>
+      </div>
+    </div>
+    <ol class="timeline" aria-label="What happens to one simulated test over time">
+      <li class="warn"><div class="t">Early look, 500 per arm</div><div class="big">Winning, 95.3%</div><p>Lift +106.7%. Interval -18.3% to +231.6%. 15 of 500 converted against 31 of 500.</p></li>
+      <li><div class="t">Nothing was different</div><div class="big">True lift: 0%</div><p>Both groups saw the same thing. This is an A/A test, so any winner is noise.</p></li>
+      <li class="ok"><div class="t">End of run, 2000 per arm</div><div class="big">Inconclusive, 88.4%</div><p>Lift +20.0%. Interval -12.7% to +52.7%. The early "Winning" faded.</p></li>
+    </ol>
+  </div>
+  <p class="fine" style="margin-top:36px">Card c062 from the bundled simulated set. Across 3,000 simulated no-effect runs with a look every 50 visitors per arm, a false "Winning" appeared at some look in 13.2% of them (our re-implementation of the documented formula, not Flagsmith's code; see Results for what that does and does not mean).</p>
+</section>
+</div></div>
+
+<!-- PRODUCT -->
+<div class="wrap">
+<section id="product">
+  <div class="shead">
+    <p class="eyebrow">The game</p>
+    <h2>Five cards. Ship or hold. Then the truth.</h2>
+    <p>For each simulated result you press Ship or Hold and see what was really true. Flagsmith gives each player one of three displays, and the game records whether the call was right. Below are screenshots of the running app.</p>
+  </div>
+  <div class="shots">
+    <figure><img src="assets/intro.png" width="1800" height="1400" loading="lazy" alt="The intro screen: Would You Ship It, five experiment result cards, ship the change or hold it, with a Start button."><figcaption><b>Intro</b>Plain-language rules, and a note on what is recorded: an anonymous random id, the choice and the time taken.</figcaption></figure>
+    <figure><img src="assets/card-interval.png" width="1800" height="1400" loading="lazy" alt="A result card with a Winning banner, chance to win, lift and 95 percent interval, with Ship it and Hold buttons."><figcaption><b>Banner + interval</b>Arm <code>with_interval</code>: the banner plus the lift and its 95% interval.</figcaption></figure>
+    <figure><img src="assets/card-floors.png" width="1800" height="1400" loading="lazy" alt="A result card for Dark mode default showing Winning, 98.4 percent chance to win, lift +27.9 percent, interval +2.5 to +53.4 percent, 154 of 1550 against 197 of 1550 converted, and floors met."><figcaption><b>Interval, counts, floors</b>Arm <code>with_interval_and_floors</code>: adds raw counts and whether the minimum-sample floors are met.</figcaption></figure>
+  </div>
+
+  <div class="tscroll"><table class="arms">
+    <thead><tr><th>Arm (flag <code>result_view</code>)</th><th>What the player sees on each card</th></tr></thead>
+    <tbody>
+      <tr><td><code>banner_only</code> (control)</td><td>The banner (Winning, Losing, Inconclusive or Collecting data) and chance to win.</td></tr>
+      <tr><td><code>with_interval</code></td><td>The banner, plus the lift and its 95% interval.</td></tr>
+      <tr><td><code>with_interval_and_floors</code></td><td>The banner, the interval, the raw counts, and whether Flagsmith's minimum-sample floors are met (50 identities per arm, plus 5 conversions per arm on occurrence metrics).</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="story" style="margin-top:56px;align-items:start">
+    <div>
+      <h3 style="font-size:1.4rem;font-family:var(--display)">The 64 cards are simulated, with known ground truth.</h3>
+      <p style="color:var(--mut);margin-top:12px">They come from a seeded generator and are bundled with the app. Four kinds, 16 each, so every call can be scored right or wrong.</p>
+      <ul class="ticks" style="margin-top:12px">
+        <li><b>True winners.</b> Shipping is right.</li>
+        <li><b>True losers.</b> Hold is right.</li>
+        <li><b>A/A noise.</b> Nothing differs; any winner is chance.</li>
+        <li><b>Peeking cards.</b> They look like winners at an early look, and are not.</li>
+      </ul>
+    </div>
+    <figure class="res-shot" style="margin:0;max-width:none">
+      <img src="assets/results-development.png" width="1800" height="1400" loading="lazy" alt="The results page for the Development environment, with a red notice that these are not real players but scripted simulated visitors, and a How to read this panel.">
+      <figcaption><b>A results page that labels its own data</b>The Development environment is simulated traffic, and the page says so. Its reading rule: if the 95% interval crosses zero, the result is inconclusive, whatever the banner says.</figcaption>
+    </figure>
+  </div>
+</section>
+</div>
+
+<!-- HOW -->
+<div class="band"><div class="wrap">
+<section id="how" style="padding-block:clamp(48px,7vw,96px)">
+  <div class="shead">
+    <p class="eyebrow">How it works</p>
+    <h2>Flagsmith picks the display, records the call, and reports the result.</h2>
+    <p>The game has no other source for which display you see. Each decision becomes an event, and the results page reads Flagsmith's experiment results back.</p>
+  </div>
+  <div class="diagram">
+    <svg viewBox="0 0 920 360" role="img" aria-labelledby="dg-title dg-desc">
+      <title id="dg-title">Data flow of Would You Ship It</title>
+      <desc id="dg-desc">The browser talks to src/server.py and src/game.py. game.py reads the result_view flag from Flagsmith and sends events. Events flow to a warehouse and become experiment results. src/results.py reads them back over REST and adds a reading rule and a sample-ratio check for the results page. src/rollout.py decides and can complete the experiment in Flagsmith.</desc>
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" class="dg-ah"/></marker></defs>
+
+      <rect class="dg-box" x="10" y="40" width="150" height="76" rx="12"/>
+      <text class="dg-t" x="85" y="72" text-anchor="middle">Browser</text><text class="dg-s" x="85" y="94" text-anchor="middle">the 5 cards</text>
+
+      <rect class="dg-box" x="220" y="40" width="190" height="76" rx="12"/>
+      <text class="dg-t" x="315" y="68" text-anchor="middle">server.py + game.py</text><text class="dg-s" x="315" y="88" text-anchor="middle">assign arm, score,</text><text class="dg-s" x="315" y="104" text-anchor="middle">send events</text>
+
+      <rect class="dg-fs" x="590" y="20" width="320" height="116" rx="14"/>
+      <text class="dg-t" x="750" y="48" text-anchor="middle">Flagsmith</text>
+      <text class="dg-s" x="750" y="72" text-anchor="middle">flag result_view (3 variations)</text>
+      <text class="dg-s" x="750" y="92" text-anchor="middle">exposures + 4 metric events</text>
+      <text class="dg-s" x="750" y="112" text-anchor="middle">warehouse -&gt; experiment results</text>
+
+      <path class="dg-a" d="M160 78H218" marker-end="url(#ah)"/>
+      <path class="dg-a" d="M410 62H588" marker-end="url(#ah)"/>
+      <path class="dg-a" d="M588 100H412" marker-end="url(#ah)"/>
+      <text class="dg-lab" x="499" y="52" text-anchor="middle">get_experiment_flag</text>
+      <text class="dg-lab" x="499" y="120" text-anchor="middle">track_event</text>
+
+      <rect class="dg-box" x="220" y="226" width="250" height="90" rx="12"/>
+      <text class="dg-t" x="345" y="254" text-anchor="middle">results.py, /results</text>
+      <text class="dg-s" x="345" y="276" text-anchor="middle">our reading rule:</text><text class="dg-s" x="345" y="294" text-anchor="middle">interval crosses 0 = inconclusive</text>
+
+      <rect class="dg-box" x="600" y="226" width="200" height="90" rx="12"/>
+      <text class="dg-t" x="700" y="254" text-anchor="middle">rollout.py</text>
+      <text class="dg-s" x="700" y="276" text-anchor="middle">decide: variant,</text><text class="dg-s" x="700" y="294" text-anchor="middle">control or wait</text>
+
+      <path class="dg-a" d="M620 138V224" marker-end="url(#ah)"/>
+      <text class="dg-lab" x="612" y="186" text-anchor="end">REST read</text>
+      <path class="dg-a" d="M780 224V138" marker-end="url(#ah)"/>
+      <text class="dg-lab" x="790" y="176">REST: complete</text>
+      <text class="dg-lab" x="790" y="192">experiment</text>
+      <path class="dg-a" d="M590 120C540 180 470 190 420 224" marker-end="url(#ah)"/>
+      <text class="dg-lab" x="352" y="196" text-anchor="middle">REST: refresh + read</text>
+      <path class="dg-a" d="M220 270H85V120" marker-end="url(#ah)"/>
+      <text class="dg-lab" x="94" y="196">results page</text>
+    </svg>
+  </div>
+  <p class="diagram-note">Kill switch: turning the <code>result_view</code> flag off in the environment is picked up within about 5 seconds, and everyone sees the control display, untracked. If Flagsmith is unreachable the game falls back the same way and <code>/api/health</code> says so.</p>
+
+  <div class="shead" style="margin-top:72px">
+    <h2 style="font-size:clamp(1.5rem,2.8vw,2rem)">Flagsmith features the code actually uses</h2>
+  </div>
+  <div class="tscroll"><table class="ftable">
+    <thead><tr><th>Flagsmith feature</th><th>How the code uses it</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Multivariate flag</strong><code>result_view</code></td><td>Control <code>banner_only</code>; variations <code>with_interval</code>, <code>with_interval_and_floors</code>. Decides which display a player sees.</td><td>src/setup_experiment.py, src/game.py</td></tr>
+      <tr><td><strong>Experiment flag read</strong><code>get_experiment_flag(...)</code></td><td>Returns the variation and records the exposure. Assignment is sticky: a visitor's arm is drawn once.</td><td>src/game.py</td></tr>
+      <tr><td><strong>Events</strong><code>track_event(...)</code></td><td>Sends <code>first_call_correct</code>, <code>correct_calls</code>, <code>shipped_false_winner</code> and <code>seconds_to_decide</code> after every decision.</td><td>src/game.py</td></tr>
+      <tr><td><strong>Environment flags</strong><code>get_environment_flags()</code></td><td>Reads the flag at environment level, so switching it off acts as a kill switch.</td><td>src/game.py</td></tr>
+      <tr><td><strong>Experiments and metrics, REST</strong></td><td>Setup creates the organisation, project, Production and Development environments, a warehouse connection each, the flag, four metrics and one experiment per environment.</td><td>src/setup_experiment.py, tools/fs.py</td></tr>
+      <tr><td><strong>Results and exposures, REST</strong></td><td>Refreshes and reads results for <code>/results</code>. The token stays on the server and the 5-minute cooldown is respected.</td><td>src/results.py</td></tr>
+      <tr><td><strong>Complete experiment, REST</strong></td><td><code>rollout.py --apply</code> completes the experiment with a rollout decision.</td><td>src/rollout.py</td></tr>
+    </tbody>
+  </table></div>
+  <div class="fnotes">
+    <div class="note"><h3>Four metrics</h3><p><code>first_call_correct</code> (primary, occurrence, up); <code>shipped_false_winner</code> (guardrail, occurrence, down); <code>correct_calls</code> (count, up); <code>seconds_to_decide</code> (mean, down).</p></div>
+    <div class="note"><h3>Production and Development</h3><p>Production is where real players would go. Simulated traffic goes to Development, so it never mixes with real counts. <code>?internal=1</code> and <code>?preview=</code> let you demo without adding exposures or events.</p></div>
+  </div>
+</section>
+</div></div>
+
+<!-- RESULTS -->
+<div class="wrap">
+<section id="results">
+  <div class="shead">
+    <p class="eyebrow">Results so far</p>
+    <h2>No human data yet. Here is what the simulated runs show.</h2>
+    <p>Everything below comes from scripted visitors or offline simulations. Nothing here says how people react to the three displays.</p>
+  </div>
+
+  <div class="zero"><div class="num" aria-label="0 real players">0</div><p><strong style="color:var(--fg)">real players.</strong> The acceptance target was 300 real plays and it is not met. The only non-scripted plays are the builder's own test plays on throwaway projects.</p></div>
+
+  <div class="chart" role="group" aria-labelledby="ch-h">
+    <h3 id="ch-h">If you act on the first crossing, how often is it wrong? <span class="sim">Simulated</span></h3>
+    <p class="sub">3,000 no-effect runs, 10% base rate, up to 2,000 identities per arm, a look every 50 per arm. Share of runs, percent.</p>
+    <div class="bars">
+      <div class="bar"><div class="l">Decisive at some look</div><div class="track"><div class="fill" style="width:91.6%"><b>45.8%</b></div></div></div>
+      <div class="bar l2"><div class="l">False Losing at some look</div><div class="track"><div class="fill" style="width:66.4%"><b>33.2%</b></div></div></div>
+      <div class="bar w"><div class="l">False Winning at some look</div><div class="track"><div class="fill" style="width:26.4%"><b>13.2%</b></div></div></div>
+      <div class="bar f"><div class="l">Decisive at the final look</div><div class="track"><div class="fill" style="width:20.8%"><b>10.4%</b></div></div></div>
+    </div>
+    <div class="axis" aria-hidden="true"><span class="sp"></span><div><span>0%</span><span>25%</span><span>50%</span></div></div>
+    <p class="src">Source: <code>tools/spikes/peek.py</code>. 0.6% of runs were both Winning and Losing. This is our re-implementation of the documented formula, not Flagsmith's code. It measures how often the banner's cut-offs (95% and 5%) are crossed at some look when nothing differs, which is what happens to a reader who acts on the first crossing. Flagsmith's documentation says chance to win is safe to check at any time and does not claim these figures are a false-positive rate in its sense, and we do not dispute that. Looks are discrete, so a reader who checks more often would cross more often.</p>
+  </div>
+
+  <div class="tscroll rtable"><table>
+    <thead><tr><th>Run</th><th>Setup</th><th>Outcome</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>A/A smoke run <span class="sim">Simulated</span></td><td>300 scripted visitors x 5 rounds = 1,500 plays; arms of 99 / 88 / 113</td><td>Primary metric: no "Winning". Secondary <code>seconds_to_decide</code>: "Winning" twice (97.4%, 96.0%), intervals just crossing zero. Across 8 comparisons the banner alone gave 2 false wins and 1 false loss; the interval rule gave 0. <strong>Our own AC4 is not met as written.</strong></td><td>src/data/aa_results.json</td></tr>
+      <tr><td>Positive control <span class="sim">Simulated</span></td><td>1,200 scripted visitors x 5 rounds, planted effect</td><td><code>with_interval_and_floors</code> +15.1% (interval +4.2% to +26.0%), clear. <code>with_interval</code> +5.5% (-5.1% to +16.1%), inconclusive. Shows the pipeline can see an effect we planted; it is not evidence about humans.</td><td>src/data/poscontrol_results.json</td></tr>
+      <tr><td>A/A Monte Carlo <span class="sim">Simulated</span></td><td>3,000 simulated experiments per row, 300 to 1,200 visitors</td><td>Banner decisive in about 9 to 10.5% of comparisons; interval excludes zero in about 5%. With a planted effect the interval sees it in 11% (300), 24% (600), 44% (1,200).</td><td>tools/spikes/aa_mc.py</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout"><p><strong>So 300 real players is underpowered for anything but a large effect.</strong> Expect "inconclusive" and read it that way. The 9 to 10.5% versus 5% gap comes from the thresholds compared, and is not evidence that one display helps people more.</p></div>
+</section>
+</div>
+
+<!-- LIMITS -->
+<div class="band"><div class="wrap">
+<section id="limits" style="padding-block:clamp(48px,7vw,96px)">
+  <div class="shead">
+    <p class="eyebrow">What it does not do</p>
+    <h2>Limits, stated before you ask.</h2>
+  </div>
+  <ul class="limits">
+    <li><b>No real traffic, no finished live experiment.</b><span>The Production experiment runs with 0 real players. The game's real question has no human data.</span></li>
+    <li><b>It can read as a study, not a product.</b><span>You play a training game; what we report on is an experiment about that game.</span></li>
+    <li><b>A same-track entry asks almost the same question.</b><span>Aafi04/verdict also tests whether a different display changes ship decisions, and uses the same flag name. We did not copy it.</span></li>
+    <li><b>Our own AC4 is not met.</b><span>The secondary metric showed a false "Winning" banner twice in the A/A run (97.4%, 96.0%).</span></li>
+    <li><b>Static content, stored snapshots.</b><span>Cards are a fixed bundle. Re-running the simulator gives new numbers of the same kind, not the same numbers.</span></li>
+    <li><b>Anonymous identity.</b><span>No accounts. Clearing browser storage gives a new identity and a new assignment.</span></li>
+    <li><b>One known bug, not fixed.</b><span>A fast double click on "Next card" can send two requests, so the scored card can differ from the one on screen.</span></li>
+    <li><b>Not checked yet.</b><span>No public repository yet, so the CI workflow has never run. Fresh-copy runs checked the game over its HTTP API, only on macOS with images already pulled.</span></li>
+    <li><b>Our statistics are our own implementation.</b><span>It reproduced one live Flagsmith result to 1e-8, which is not proof it matches in every case.</span></li>
+    <li><b>The guardrail sits near its ceiling.</b><span>77% to 97% of players shipped at least one false winner in five cards, so an increase has almost no room to show. Treat it as descriptive.</span></li>
+    <li><b>Pausing the experiment does not change what Flagsmith serves.</b><span>Use the flag kill switch instead. Flagsmith's pause behaviour comes from a 200-identity test we did not re-run.</span></li>
+    <li><b>Multiple comparisons are not corrected in the display.</b><span>Treat a single secondary-metric "Winning" as a lead, not a finding. The rollout rule does apply a Bonferroni-corrected interval and refuses to decide below 100 identities per arm.</span></li>
+  </ul>
+</section>
+</div></div>
+
+<!-- RUN -->
+<div class="wrap">
+<section id="run">
+  <div class="shead">
+    <p class="eyebrow">Run it and test it</p>
+    <h2>One command starts everything.</h2>
+    <p>Requirements: Docker, Python 3.9+ and curl. Tested with Flagsmith image version 2.295.2 and the <code>flagsmith</code> Python SDK 5.5.0. <code>start.sh</code> creates <code>.env</code> with random secrets, starts Flagsmith, creates the experiments and serves the game.</p>
+  </div>
+  <div class="run">
+    <div class="runc"><h3>Start</h3>
+<pre class="code"><span class="c"># game on :8111, Flagsmith on :8101</span>
+./start.sh
+
+<span class="c"># second terminal: end-to-end check</span>
+.venv/bin/python tools/smoke.py
+
+<span class="c"># open</span>
+http://localhost:8111          <span class="c"># the game</span>
+http://localhost:8111/results  <span class="c"># results</span></pre>
+      <p>If a port is busy: <code>FS_PORT=8201 PORT=8211 ./start.sh</code></p></div>
+    <div class="runc"><h3>Simulate, decide, test</h3>
+<pre class="code"><span class="c"># scripted A/A run, Development only</span>
+.venv/bin/python src/simulate.py --visitors 300 --mode aa --fresh
+
+<span class="c"># dry-run the rollout decision</span>
+python src/rollout.py --env production
+
+<span class="c"># offline tests</span>
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q tests</pre>
+      <p>As of 29 Nov 2026: <strong>33 passed, 4 skipped</strong> without Flagsmith. The 4 live tests skip when no Flagsmith answers. With Flagsmith running, the last full run was 34 passed, 0 skipped.</p></div>
+  </div>
+  <div class="todo-links">
+    <a class="btn primary" data-href="" id="btn-repo">View the repository</a>
+    <!-- TODO(manager): public repo URL. Put it in the data-href attribute of #btn-repo; the button stays hidden while it is empty. -->
+  </div>
+</section>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><strong style="color:var(--fg)">Would You Ship It?</strong> is an entry in Toggle Wars: The Flagsmith Experimentation Hackathon, Track 01 (Test Something Real).</div>
+    <div>Released under the MIT License. See <code>LICENSE</code> in the repository. All results on this page are simulated; there are 0 real players. The persona on this page is an example, not a real user.</div>
+    <div class="links"><a href="#problem">The problem</a><a href="#how">How it works</a><a href="#results">Results</a><a href="#limits">Limits</a><a href="#run">Run it</a></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // buttons whose URL placeholder is still empty stay hidden
+  document.querySelectorAll('[data-href]').forEach(function(a){
+    var h=(a.getAttribute('data-href')||'').trim();
+    if(h){a.setAttribute('href',h);a.setAttribute('target','_blank');a.setAttribute('rel','noopener');}
+  });
+  // theme toggle
+  var root=document.documentElement,btn=document.getElementById('theme');
+  function cur(){var t=root.getAttribute('data-theme');if(t)return t;return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+  try{var s=localStorage.getItem('wysi-theme');if(s)root.setAttribute('data-theme',s);}catch(e){}
+  function label(){btn.textContent=cur()==='dark'?'Light mode':'Dark mode';}
+  label();
+  btn.addEventListener('click',function(){var n=cur()==='dark'?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('wysi-theme',n);}catch(e){}label();});
+  // copy
+  var cp=document.getElementById('copy');
+  cp.addEventListener('click',function(){
+    var t=document.getElementById('cmd-text'),txt=t.textContent;
+    function ok(){cp.textContent='Copied';setTimeout(function(){cp.textContent='Copy';},1600);}
+    function fb(){var r=document.createRange();r.selectNodeContents(t);var sel=getSelection();sel.removeAllRanges();sel.addRange(r);cp.textContent='Press Ctrl+C';}
+    try{navigator.clipboard.writeText(txt).then(ok,fb);}catch(e){fb();}
+  });
+  // live card
+  var tabs=document.querySelectorAll('.seg button'),kvI=document.getElementById('kv-int'),ib=document.getElementById('ib'),kvF=document.getElementById('kv-floor');
+  function arm(a){
+    tabs.forEach(function(b){b.setAttribute('aria-selected',b.dataset.arm===a?'true':'false');});
+    var i=a!=='banner_only',f=a==='with_interval_and_floors';
+    kvI.hidden=!i;ib.hidden=!i;kvF.hidden=!f;
+  }
+  tabs.forEach(function(b){b.addEventListener('click',function(){arm(b.dataset.arm);});
+    b.addEventListener('keydown',function(e){var k=e.key,l=[].slice.call(tabs),i=l.indexOf(b),n=null;
+      if(k==='ArrowRight')n=l[(i+1)%3];if(k==='ArrowLeft')n=l[(i+2)%3];if(n){e.preventDefault();n.focus();arm(n.dataset.arm);}});});
+  var rv=document.getElementById('reveal'),acts=document.getElementById('acts'),h=document.getElementById('rv-h');
+  function call(c){h.textContent=c==='ship'?'You shipped it. That was wrong: there was no real effect.':'You held it. That was right: there was no real effect.';
+    rv.hidden=false;acts.querySelectorAll('button').forEach(function(x){x.disabled=true;});}
+  document.getElementById('b-ship').addEventListener('click',function(){call('ship');});
+  document.getElementById('b-hold').addEventListener('click',function(){call('hold');});
+  document.getElementById('b-again').addEventListener('click',function(){rv.hidden=true;acts.querySelectorAll('button').forEach(function(x){x.disabled=false;});document.getElementById('b-ship').focus();});
+})();
+</script>
+</body>
+</html>
