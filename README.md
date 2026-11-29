@@ -342,7 +342,7 @@ We could not fix these in the time left, so we state them here. Please read them
 * **Static content and stored snapshots.** Cards and questions are a fixed bundle. The committed results (`src/data/aa_results.json`, `poscontrol_results.json`) are snapshots from our runs, made with the 26 Nov code, before later fixes to card selection. Re-running the simulator on a fresh stack gives new numbers of the same kind, not the same numbers.
 * **Identity is an anonymous browser id** (no accounts). Clearing storage gives a new identity and a new assignment.
 * **One known bug, not fixed.** A fast double click on "Next card" can send two requests, so the card that gets scored can differ from the card on screen. Found by reading the code, not reproduced. Fixing it needs a UI rebuild, which we did not risk before submission.
-* **Not checked yet.** The CI workflow has not been observed on GitHub yet. Our fresh-copy runs on 27 to 29 Nov checked the game over its HTTP API, not in a browser. A full game was last played in a browser on 26 Nov; on 28 Nov the UI was opened in preview mode for the screenshots. Runs were only on macOS with images already pulled.
+* **Not checked yet.** The CI workflow (unit tests) runs on GitHub and passed on the first push. Our fresh-copy runs on 27 to 29 Nov checked the game over its HTTP API, not in a browser. A full game was last played in a browser on 26 Nov; on 28 Nov the UI was opened in preview mode for the screenshots. Runs were only on macOS with images already pulled.
 * **Two toolchains.** Running needs Docker and Python. Node is needed only to rebuild the TypeScript; the compiled JavaScript is committed.
 
 ### Limits of the method

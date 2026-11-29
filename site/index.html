@@ -522,7 +522,7 @@ footer .links{display:flex;flex-wrap:wrap;gap:8px 22px}
     <li><b>Static content, stored snapshots.</b><span>Cards are a fixed bundle. Re-running the simulator gives new numbers of the same kind, not the same numbers.</span></li>
     <li><b>Anonymous identity.</b><span>No accounts. Clearing browser storage gives a new identity and a new assignment.</span></li>
     <li><b>One known bug, not fixed.</b><span>A fast double click on "Next card" can send two requests, so the scored card can differ from the one on screen.</span></li>
-    <li><b>Not checked yet.</b><span>The CI workflow has not been observed on GitHub yet. Fresh-copy runs checked the game over its HTTP API, only on macOS with images already pulled.</span></li>
+    <li><b>Not checked yet.</b><span>The CI workflow (unit tests) runs on GitHub and passed on the first push. Fresh-copy runs checked the game over its HTTP API, only on macOS with images already pulled.</span></li>
     <li><b>Our statistics are our own implementation.</b><span>It reproduced one live Flagsmith result to 1e-8, which is not proof it matches in every case.</span></li>
     <li><b>The guardrail sits near its ceiling.</b><span>77% to 97% of players shipped at least one false winner in five cards, so an increase has almost no room to show. Treat it as descriptive.</span></li>
     <li><b>Pausing the experiment does not change what Flagsmith serves.</b><span>Use the flag kill switch instead. Flagsmith's pause behaviour comes from a 200-identity test we did not re-run.</span></li>
