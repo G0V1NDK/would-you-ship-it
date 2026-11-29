@@ -17,4 +17,3 @@ Host it anywhere that serves static files:
 
 The site is served under that `/<repo>/` sub-path, so every link and asset path in `index.html` and `run.html` is relative (`assets/...`, `run.html`, `index.html#how`) and none starts with `/`. Keep it that way when you edit.
 
-Before publishing, fill the empty `data-href` attributes in `index.html` (search for `TODO(manager)`): demo video, live demo and repository. A button stays hidden while its `data-href` is empty. In `run.html`, replace `<repository-url>` in step 1 with the repository URL.
